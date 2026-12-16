@@ -1,0 +1,2368 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Casa da Qualidade (QFD) - Matriz Interativa</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js para gráficos de Pareto e Benchmarking -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- html2canvas e jsPDF para exportação direta em PDF dentro de iframes -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            petrol: {
+              50: '#f0f7f9',
+              100: '#d9ecf1',
+              200: '#b7dae3',
+              300: '#85bfcf',
+              400: '#4c9bb3',
+              500: '#317f98',
+              600: '#296780',
+              700: '#255569',
+              800: '#244858',
+              900: '#223d4b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* Scrollbars elegantes */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Texto vertical para cabeçalhos de RPs */
+    .vertical-header {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      white-space: normal;
+      line-height: 1.2;
+    }
+
+    /* Sticky columns para navegação fluida */
+    .sticky-col-id {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+    }
+    .sticky-col-desc {
+      position: sticky;
+      left: 52px;
+      z-index: 20;
+    }
+
+    /* Animação suave */
+    .cell-btn {
+      transition: all 0.12s ease-in-out;
+    }
+    .cell-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Estilos de Impressão */
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: white !important;
+      }
+      .overflow-x-auto {
+        overflow: visible !important;
+      }
+      table {
+        font-size: 9px !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Barra Superior / Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 shadow-md no-print">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Logo & Nome do Projeto -->
+      <div class="flex items-center gap-3 flex-1 min-w-[260px]">
+        <div class="bg-petrol-500 p-2.5 rounded-xl shadow-inner flex items-center justify-center">
+          <i data-lucide="home" class="w-6 h-6 text-white"></i>
+        </div>
+        <div class="flex-1 max-w-md">
+          <div class="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-petrol-300 font-semibold">
+            <span>Casa da Qualidade • QFD 1</span>
+            <span id="save-indicator" class="text-emerald-400 font-normal hidden">• Salvo</span>
+          </div>
+          <div class="flex items-center gap-2 mt-0.5">
+            <input
+              id="project-title-input"
+              type="text"
+              value="Novo Projeto de Produto"
+              placeholder="Nome do Projeto..."
+              class="bg-slate-800/90 hover:bg-slate-800 focus:bg-slate-800 text-white font-bold text-base sm:text-lg px-2.5 py-1 rounded-lg border border-slate-700 focus:border-petrol-400 focus:outline-none w-full transition"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Ações do Projeto -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          onclick="openManualModal()"
+          class="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow transition cursor-pointer"
+          title="Abrir o Manual do Aluno (Guia Prático QFD)"
+        >
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          <span>Manual do Aluno</span>
+        </button>
+
+        <button
+          onclick="loadExampleProject()"
+          class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow transition cursor-pointer"
+          title="Carregar exemplo prático preenchido"
+        >
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>Exemplo</span>
+        </button>
+
+        <button
+          onclick="confirmNewProject()"
+          class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg border border-slate-700 transition cursor-pointer"
+          title="Limpar matriz atual"
+        >
+          <i data-lucide="paintbrush" class="w-4 h-4"></i>
+          <span>Limpar</span>
+        </button>
+
+        <button
+          id="btn-download-pdf"
+          onclick="downloadCompleteReportPDF()"
+          class="flex items-center gap-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg shadow transition cursor-pointer"
+          title="Baixar relatório completo em PDF (Matriz QFD + Gráficos + Ranking)"
+        >
+          <i data-lucide="file-down" class="w-4 h-4"></i>
+          <span>Baixar PDF</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegação de Abas e Controles Rápidos -->
+    <div class="bg-slate-800/80 border-t border-slate-700/80">
+      <div class="max-w-[1600px] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-3">
+        <!-- Abas Principais -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="tab-btn-matrix"
+            onclick="switchTab('matrix')"
+            class="flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-semibold bg-petrol-600 text-white shadow transition cursor-pointer"
+          >
+            <i data-lucide="grid" class="w-4 h-4"></i>
+            <span>Matriz QFD (Casa da Qualidade)</span>
+          </button>
+          <button
+            id="tab-btn-charts"
+            onclick="switchTab('charts')"
+            class="flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-700/70 transition cursor-pointer"
+          >
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            <span>Gráficos & Análise de Decisão</span>
+          </button>
+        </div>
+
+        <!-- Botões Dinâmicos de Adição de Requisitos -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            onclick="addCustomerReq()"
+            class="flex items-center gap-1.5 bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg shadow-sm transition cursor-pointer"
+          >
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Adicionar Requisito do Cliente (RC)</span>
+          </button>
+          <button
+            onclick="addProductReq()"
+            class="flex items-center gap-1.5 bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg shadow-sm transition cursor-pointer"
+          >
+            <i data-lucide="plus-square" class="w-4 h-4"></i>
+            <span>Adicionar Requisito do Produto (RP)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Barra de Legendas & Opções de Cálculo -->
+  <section class="bg-white border-b border-slate-200 px-4 py-2.5 shadow-xs no-print">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-4 text-xs">
+      <!-- Legendas -->
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-slate-600">
+        <div class="flex items-center gap-1.5">
+          <span class="font-bold text-slate-800">Relacionamento (RC×RP):</span>
+          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 font-semibold">◉ Forte (9)</span>
+          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 font-semibold">○ Média (3)</span>
+          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold">△ Fraca (1)</span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <span class="font-bold text-slate-800">Telhado (RP×RP):</span>
+          <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">++</span>
+          <span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 font-bold">+</span>
+          <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-bold">-</span>
+          <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">--</span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <span class="font-bold text-slate-800">Direção:</span>
+          <span>▲ Maximizar</span>
+          <span>▼ Minimizar</span>
+          <span>◎ Alvo</span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <span class="font-bold text-slate-800">Kano:</span>
+          <span><b>L</b> Linear</span>
+          <span><b>O</b> Obrigatório</span>
+          <span><b>E</b> Excitação</span>
+        </div>
+      </div>
+
+      <!-- Controles de Exibição, Concorrentes e Fórmula -->
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          onclick="addCompetitor()"
+          class="flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 px-2.5 py-1 rounded-lg font-semibold transition cursor-pointer"
+          title="Adicionar mais um concorrente ao Benchmarking de Mercado e Técnico"
+        >
+          <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+          <span>+ Concorrente</span>
+        </button>
+
+        <label class="flex items-center gap-1.5 cursor-pointer select-none text-slate-700 font-medium">
+          <input type="checkbox" id="toggle-roof" checked onchange="toggleRoofVisibility()" class="rounded text-petrol-600 focus:ring-petrol-500" />
+          <span>Exibir Telhado</span>
+        </label>
+
+        <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
+          <span class="text-slate-600 font-medium">Base Imp. Técnica:</span>
+          <select id="calc-mode-select" onchange="changeCalcMode(this.value)" class="bg-transparent font-semibold text-petrol-800 focus:outline-none cursor-pointer">
+            <option value="relative">Peso Relativo (%) × Relação</option>
+            <option value="absolute">Peso Absoluto × Relação</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Área Principal -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4">
+
+    <!-- ABA 1: MATRIZ QFD -->
+    <div id="view-matrix" class="space-y-4">
+      <!-- Container da Casa da Qualidade -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto pb-2" id="qfd-scroll-container">
+          <table id="qfd-table" class="border-collapse text-xs select-none w-max min-w-full">
+            <!-- Renderizado dinamicamente via JS -->
+          </table>
+        </div>
+      </div>
+
+      <!-- Dica rápida de uso -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1 no-print">
+        <div class="flex items-center gap-2">
+          <i data-lucide="info" class="w-4 h-4 text-petrol-600"></i>
+          <span>Dica: Clique nas células da matriz central para alternar entre <b>Vazio → △ (1) → ○ (3) → ◉ (9)</b>, ou clique com o botão direito para limpar. Clique nos losangos do telhado para definir correlações entre Requisitos do Produto.</span>
+        </div>
+        <div id="matrix-stats" class="font-medium text-slate-700">
+          <!-- Contador de RCs e RPs -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 2: GRÁFICOS E ANÁLISE DE DECISÃO -->
+    <div id="view-charts" class="hidden space-y-6">
+      <!-- Cards de Resumo Executivo -->
+      <div id="kpi-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Preenchido via JS -->
+      </div>
+
+      <!-- Grid de Gráficos -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Gráfico de Pareto dos Requisitos do Produto -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-800">Priorização Técnica (Pareto dos RPs)</h3>
+              <p class="text-xs text-slate-500">Importância relativa (%) e percentual acumulado dos Requisitos do Produto</p>
+            </div>
+            <span class="px-2.5 py-1 bg-petrol-50 text-petrol-700 text-xs font-semibold rounded-lg">Engenharia</span>
+          </div>
+          <div class="relative h-80 w-full">
+            <canvas id="paretoChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Gráfico Radar / Comparativo de Benchmarking -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-800">Benchmarking de Mercado & Meta (Plano)</h3>
+              <p class="text-xs text-slate-500">Avaliação competitiva dos Requisitos do Cliente (escala 1 a 5)</p>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs">
+              <button onclick="setBenchmarkChartType('radar')" id="btn-bench-radar" class="px-2 py-1 rounded bg-white shadow-xs font-semibold text-slate-800 cursor-pointer">Radar</button>
+              <button onclick="setBenchmarkChartType('bar')" id="btn-bench-bar" class="px-2 py-1 rounded text-slate-600 cursor-pointer">Barras</button>
+            </div>
+          </div>
+          <div class="relative h-80 w-full">
+            <canvas id="benchmarkChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabela Resumo de Prioridades -->
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-800 mb-1">Ranking de Prioridade dos Requisitos do Produto</h3>
+            <p class="text-xs text-slate-500">Ordenado do maior para o menor impacto técnico no atendimento às necessidades do cliente</p>
+          </div>
+          <button
+            onclick="exportRankingToGoogleDocs()"
+            class="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-xs transition cursor-pointer shrink-0"
+            title="Copia a tabela formatada (Pos., Código, Requisito do Produto, Imp. Técnica e Participação %) para colar diretamente no Google Docs"
+          >
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+            <span>Exportar para Google Docs</span>
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm" id="ranking-table">
+            <!-- Preenchido via JS -->
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modal / Caixa de Mensagem Customizada (Substitui alert/confirm) -->
+  <div id="custom-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg sm:max-w-xl w-full p-6 border border-slate-200 animate-fade-in">
+      <div class="flex items-start gap-3.5">
+        <div id="modal-icon-container" class="p-2.5 rounded-xl bg-petrol-100 text-petrol-700 shrink-0">
+          <i data-lucide="help-circle" class="w-6 h-6"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h3 id="modal-title" class="text-lg font-bold text-slate-900">Confirmação</h3>
+          <div id="modal-message" class="text-sm text-slate-600 mt-1.5 leading-relaxed break-words">Tem certeza?</div>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2.5 mt-6">
+        <button id="modal-cancel-btn" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+          Cancelar
+        </button>
+        <button id="modal-confirm-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-petrol-600 hover:bg-petrol-700 text-white shadow-sm transition cursor-pointer">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de Notificação -->
+  <div id="toast-notification" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 text-sm font-medium z-50 translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-message">Ação concluída!</span>
+  </div>
+
+  <!-- Modal do Manual do Aluno -->
+  <div id="manual-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col border border-slate-200 overflow-hidden">
+      <div class="bg-indigo-50 border-b border-indigo-100 px-6 py-4 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="p-2 rounded-xl bg-indigo-600 text-white">
+            <i data-lucide="book-open" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-indigo-950">Manual de Preenchimento — Casa da Qualidade (QFD)</h3>
+            <p class="text-xs text-indigo-700">Guia Prático para Estudantes de Engenharia Mecânica (4º Semestre)</p>
+          </div>
+        </div>
+        <button onclick="closeManualModal()" class="p-1.5 rounded-lg text-slate-500 hover:bg-indigo-100 hover:text-indigo-900 transition cursor-pointer" title="Fechar manual">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-5 text-sm text-slate-700 leading-relaxed">
+        <section>
+          <h4 class="text-base font-bold text-slate-900 mb-1.5">1. O que é a Casa da Qualidade (QFD)?</h4>
+          <p>O <b>QFD (<i>Quality Function Deployment</i> — Desdobramento da Função Qualidade)</b> é uma ferramenta de engenharia de produto utilizada para traduzir os <b>desejos subjetivos dos clientes</b> ("O Quê") em <b>especificações técnicas mensuráveis de engenharia</b> ("Como").</p>
+        </section>
+
+        <hr class="border-slate-200" />
+
+        <section class="space-y-4">
+          <h4 class="text-base font-bold text-slate-900">2. Roteiro Passo a Passo de Preenchimento</h4>
+
+          <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4">
+            <h5 class="font-bold text-emerald-950 mb-1">Passo 1: Requisitos do Cliente ("O Quê" — Lado Esquerdo)</h5>
+            <p>São as necessidades do usuário final, escritas na <b>linguagem do cliente</b> (sem termos técnicos). Clique em <b>+ Adicionar Requisito do Cliente (RC)</b> para incluir novos itens.</p>
+            <p class="text-xs text-emerald-800 mt-1.5"><b>Exemplo (Macaco Automotivo):</b> Evite "Fuso trapezoidal de passo 4 mm"; prefira "Levantar o carro com pouco esforço manual".</p>
+          </div>
+
+          <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-4">
+            <h5 class="font-bold text-indigo-950 mb-1">Passo 2: Requisitos do Produto ("Como" — Topo da Matriz)</h5>
+            <p>Características de engenharia <b>mensuráveis</b> com unidade de medida (N, kg, mm, MPa, s, W). Clique no <b>Direcionador de Melhoria</b> para alternar:</p>
+            <ul class="list-disc pl-5 mt-1 space-y-0.5 text-xs text-indigo-900">
+              <li><b>▲ Maximizar:</b> Quanto maior, melhor (ex.: vida útil, eficiência mecânica).</li>
+              <li><b>▼ Minimizar:</b> Quanto menor, melhor (ex.: massa total, força de acionamento, custo).</li>
+              <li><b>◎ Valor Alvo:</b> Atingir um valor nominal específico (ex.: altura mínima fechada de 120 mm).</li>
+            </ul>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <h5 class="font-bold text-slate-900 mb-1">Passo 3: Matriz de Relacionamento (RC × RP — Centro da Casa)</h5>
+            <p class="mb-1.5">Clique na célula para alternar o nível de impacto (botão direito limpa):</p>
+            <div class="flex flex-wrap gap-2 text-xs">
+              <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold">Vazio (0): Sem relação</span>
+              <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold">△ Fraca (1 pt)</span>
+              <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-900 font-semibold">○ Média (3 pts)</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-semibold">◉ Forte (9 pts)</span>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <h5 class="font-bold text-slate-900 mb-1">Passo 4: Telhado da Casa da Qualidade (RP × RP — Topo Triangular)</h5>
+            <p>Analisa interferências (<i>trade-offs</i>) entre requisitos técnicos. Clique nos losangos para marcar: <b>++</b> (positiva forte), <b>+</b> (positiva fraca), <b>-</b> (negativa fraca) ou <b>--</b> (negativa forte / conflito crítico de projeto).</p>
+          </div>
+
+          <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-4">
+            <h5 class="font-bold text-sky-950 mb-1">Passo 5: Avaliação do Cliente (Colunas Azuis)</h5>
+            <p><b>Importância (1 a 5):</b> 1 = pouco importante até 5 = crítico/indispensável.</p>
+            <p class="mt-1"><b>Modelo Kano:</b> <b>O</b> (Obrigatório / básico), <b>L</b> (Linear / proporcional ao desempenho) e <b>E</b> (Excitação / diferencial inovador).</p>
+          </div>
+
+          <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4">
+            <h5 class="font-bold text-amber-950 mb-1">Passo 6: Benchmarking de Mercado (Colunas Amarelas)</h5>
+            <p>Compara o desempenho percebido (nota de 1 a 5) entre o <b>Nosso Produto</b> e os <b>Concorrentes</b> (X, Y, Z ou mais clicando em <b>+ Concorrente</b>).</p>
+          </div>
+
+          <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4">
+            <h5 class="font-bold text-emerald-950 mb-1">Passo 7: Qualidade Planejada (Colunas Verdes)</h5>
+            <ul class="list-disc pl-5 space-y-1 text-xs text-emerald-950">
+              <li><b>Plano (Meta 1-5):</b> Nota objetivo para o novo projeto.</li>
+              <li><b>Índice de Melhoria:</b> Calculado automaticamente por <code>Plano ÷ Nosso Produto</code>.</li>
+              <li><b>Argumento de Vendas:</b> <b>1,0</b> (neutro), <b>1,2</b> (moderado) ou <b>1,5</b> (forte diferencial comercial).</li>
+              <li><b>Peso Relativo (%):</b> Calculado automaticamente a partir da Importância × Índice de Melhoria × Argumento de Vendas.</li>
+            </ul>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <h5 class="font-bold text-slate-900 mb-1">Passo 8: Avaliação Técnica e Metas de Engenharia (Rodapé)</h5>
+            <p>Preencha a <b>Unidade de Medida</b>, os valores medidos de <b>Nosso Produto</b> e dos <b>Concorrentes</b>, o <b>Plano (Valor Meta)</b> e a <b>Dificuldade Técnica (1 a 5)</b>. Os percentuais de importância indicam onde focar os esforços de projeto.</p>
+          </div>
+        </section>
+
+        <hr class="border-slate-200" />
+
+        <section>
+          <h4 class="text-base font-bold text-slate-900 mb-1.5">3. Análise de Decisão e Entrega do Trabalho</h4>
+          <p>Acesse a aba <b>Gráficos & Análise de Decisão</b> para consultar o <b>Gráfico de Pareto</b> e o <b>Benchmarking</b>. Ao finalizar, use <b>Baixar PDF</b> para gerar o relatório completo em 3 páginas ou <b>Exportar para Google Docs</b> no ranking.</p>
+        </section>
+      </div>
+
+      <div class="bg-slate-50 border-t border-slate-200 px-6 py-3 flex justify-end shrink-0">
+        <button onclick="closeManualModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer">
+          Fechar Manual
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONSTANTES, ESTADO GLOBAL E MODELO DE DADOS
+    // =========================================================================
+    const STORAGE_KEY_CURRENT = 'qfd_app_current_project_v2';
+
+    const COMPETITOR_PALETTE = [
+      { stroke: '#ea580c', fill: 'rgba(234, 88, 12, 0.14)', badge: 'bg-orange-50 text-orange-800 border-orange-200' },
+      { stroke: '#7c3aed', fill: 'rgba(124, 58, 237, 0.14)', badge: 'bg-purple-50 text-purple-800 border-purple-200' },
+      { stroke: '#db2777', fill: 'rgba(219, 39, 119, 0.14)', badge: 'bg-pink-50 text-pink-800 border-pink-200' },
+      { stroke: '#0d9488', fill: 'rgba(13, 148, 136, 0.14)', badge: 'bg-teal-50 text-teal-800 border-teal-200' },
+      { stroke: '#d97706', fill: 'rgba(217, 119, 6, 0.14)', badge: 'bg-amber-50 text-amber-800 border-amber-200' }
+    ];
+
+    let activeTab = 'matrix';
+    let benchmarkChartType = 'radar';
+    let paretoChartInstance = null;
+    let benchmarkChartInstance = null;
+
+    function createExampleProjectData() {
+      const comps = [
+        { id: 'comp_x', name: 'Concorrente X' },
+        { id: 'comp_y', name: 'Concorrente Y' },
+        { id: 'comp_z', name: 'Concorrente Z' }
+      ];
+
+      const customerReqs = [
+        {
+          id: 'rc1',
+          code: 'RC1',
+          name: 'Encontrar conteúdos rapidamente',
+          importance: 5,
+          kano: 'L',
+          ourProduct: 3,
+          competitors: { comp_x: 4, comp_y: 3, comp_z: 2 },
+          plan: 5,
+          salesArg: 1.5
+        },
+        {
+          id: 'rc2',
+          code: 'RC2',
+          name: 'Interface intuitiva e fácil de navegar',
+          importance: 5,
+          kano: 'O',
+          ourProduct: 3,
+          competitors: { comp_x: 3, comp_y: 4, comp_z: 3 },
+          plan: 5,
+          salesArg: 1.2
+        },
+        {
+          id: 'rc3',
+          code: 'RC3',
+          name: 'Informações sempre atualizadas e confiáveis',
+          importance: 4,
+          kano: 'O',
+          ourProduct: 4,
+          competitors: { comp_x: 3, comp_y: 4, comp_z: 4 },
+          plan: 5,
+          salesArg: 1.2
+        },
+        {
+          id: 'rc4',
+          code: 'RC4',
+          name: 'Acesso rápido pelo celular e tablet',
+          importance: 4,
+          kano: 'L',
+          ourProduct: 2,
+          competitors: { comp_x: 4, comp_y: 3, comp_z: 3 },
+          plan: 4,
+          salesArg: 1.5
+        },
+        {
+          id: 'rc5',
+          code: 'RC5',
+          name: 'Compartilhar materiais com a equipe',
+          importance: 3,
+          kano: 'E',
+          ourProduct: 2,
+          competitors: { comp_x: 2, comp_y: 3, comp_z: 2 },
+          plan: 4,
+          salesArg: 1.2
+        },
+        {
+          id: 'rc6',
+          code: 'RC6',
+          name: 'Recomendações inteligentes por perfil',
+          importance: 4,
+          kano: 'E',
+          ourProduct: 1,
+          competitors: { comp_x: 2, comp_y: 1, comp_z: 3 },
+          plan: 4,
+          salesArg: 1.5
+        }
+      ];
+
+      const productReqs = [
+        {
+          id: 'rp1',
+          code: 'RP1',
+          name: 'Tempo de resposta da busca',
+          direction: 'down',
+          unit: 'ms',
+          ourValue: '450',
+          compValues: { comp_x: '220', comp_y: '380', comp_z: '510' },
+          targetValue: '< 150',
+          difficulty: 3
+        },
+        {
+          id: 'rp2',
+          code: 'RP2',
+          name: 'Índice de usabilidade (SUS)',
+          direction: 'up',
+          unit: 'pts',
+          ourValue: '68',
+          compValues: { comp_x: '74', comp_y: '79', comp_z: '70' },
+          targetValue: '88',
+          difficulty: 3
+        },
+        {
+          id: 'rp3',
+          code: 'RP3',
+          name: 'Frequência de revisão de conteúdo',
+          direction: 'down',
+          unit: 'dias',
+          ourValue: '30',
+          compValues: { comp_x: '45', comp_y: '15', comp_z: '20' },
+          targetValue: '7',
+          difficulty: 2
+        },
+        {
+          id: 'rp4',
+          code: 'RP4',
+          name: 'Pontuação Lighthouse Mobile',
+          direction: 'up',
+          unit: '%',
+          ourValue: '62',
+          compValues: { comp_x: '85', comp_y: '76', comp_z: '72' },
+          targetValue: '95',
+          difficulty: 3
+        },
+        {
+          id: 'rp5',
+          code: 'RP5',
+          name: 'Cliques para compartilhamento',
+          direction: 'down',
+          unit: 'cliques',
+          ourValue: '4',
+          compValues: { comp_x: '3', comp_y: '2', comp_z: '4' },
+          targetValue: '1',
+          difficulty: 1
+        },
+        {
+          id: 'rp6',
+          code: 'RP6',
+          name: 'Precisão do motor de recomendação',
+          direction: 'target',
+          unit: '%',
+          ourValue: '40',
+          compValues: { comp_x: '55', comp_y: '30', comp_z: '68' },
+          targetValue: '85',
+          difficulty: 5
+        }
+      ];
+
+      const relationships = {
+        'rc1_rp1': 9,
+        'rc1_rp2': 3,
+        'rc1_rp6': 3,
+        'rc2_rp1': 1,
+        'rc2_rp2': 9,
+        'rc2_rp4': 3,
+        'rc3_rp3': 9,
+        'rc4_rp2': 3,
+        'rc4_rp4': 9,
+        'rc5_rp2': 1,
+        'rc5_rp5': 9,
+        'rc6_rp1': 1,
+        'rc6_rp6': 9
+      };
+
+      const roof = {
+        'rp1_rp2': '+',
+        'rp1_rp4': '+',
+        'rp1_rp6': '-',
+        'rp2_rp4': '++',
+        'rp2_rp5': '+'
+      };
+
+      return {
+        name: 'Portal de Conhecimentos (Exemplo QFD)',
+        showRoof: true,
+        calcMode: 'relative',
+        competitors: comps,
+        customerReqs,
+        productReqs,
+        relationships,
+        roof
+      };
+    }
+
+    function createEmptyProjectData() {
+      const comps = [
+        { id: 'comp_x', name: 'Concorrente X' },
+        { id: 'comp_y', name: 'Concorrente Y' },
+        { id: 'comp_z', name: 'Concorrente Z' }
+      ];
+
+      const customerReqs = Array.from({ length: 5 }, (_, i) => ({
+        id: `rc_${Date.now()}_${i}`,
+        code: `RC${i + 1}`,
+        name: `Requisito do Cliente ${i + 1}`,
+        importance: 1,
+        kano: 'L',
+        ourProduct: 1,
+        competitors: { comp_x: 1, comp_y: 1, comp_z: 1 },
+        plan: 1,
+        salesArg: 1.0
+      }));
+
+      const productReqs = Array.from({ length: 5 }, (_, i) => ({
+        id: `rp_${Date.now()}_${i}`,
+        code: `RP${i + 1}`,
+        name: `Requisito do Produto ${i + 1}`,
+        direction: 'target',
+        unit: '',
+        ourValue: '',
+        compValues: { comp_x: '', comp_y: '', comp_z: '' },
+        targetValue: '',
+        difficulty: 3
+      }));
+
+      return {
+        name: 'Novo Projeto QFD',
+        showRoof: true,
+        calcMode: 'relative',
+        competitors: comps,
+        customerReqs,
+        productReqs,
+        relationships: {},
+        roof: {}
+      };
+    }
+
+    function normalizeProjectState(raw) {
+      if (!raw || !Array.isArray(raw.customerReqs) || !Array.isArray(raw.productReqs)) {
+        return createEmptyProjectData();
+      }
+      if (!Array.isArray(raw.competitors) || raw.competitors.length === 0) {
+        raw.competitors = [
+          { id: 'comp_x', name: 'Concorrente X' },
+          { id: 'comp_y', name: 'Concorrente Y' },
+          { id: 'comp_z', name: 'Concorrente Z' }
+        ];
+      }
+      raw.customerReqs.forEach((rc, idx) => {
+        rc.code = `RC${idx + 1}`;
+        rc.importance = Number(rc.importance) || 1;
+        rc.ourProduct = Number(rc.ourProduct) || 1;
+        rc.plan = Number(rc.plan) || 1;
+        rc.salesArg = Number(rc.salesArg) || 1.0;
+        rc.kano = rc.kano || 'L';
+        rc.competitors = rc.competitors || {};
+        raw.competitors.forEach(c => {
+          if (rc.competitors[c.id] === undefined) {
+            rc.competitors[c.id] = 1;
+          }
+        });
+      });
+      raw.productReqs.forEach((rp, idx) => {
+        rp.code = `RP${idx + 1}`;
+        rp.direction = rp.direction || 'target';
+        rp.compValues = rp.compValues || {};
+        raw.competitors.forEach(c => {
+          if (rp.compValues[c.id] === undefined) {
+            rp.compValues[c.id] = '';
+          }
+        });
+      });
+      raw.relationships = raw.relationships || {};
+      raw.roof = raw.roof || {};
+      raw.showRoof = raw.showRoof !== false;
+      raw.calcMode = raw.calcMode || 'relative';
+      return raw;
+    }
+
+    let state = (() => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_CURRENT);
+        if (saved) return normalizeProjectState(JSON.parse(saved));
+      } catch (e) {}
+      return createEmptyProjectData();
+    })();
+
+    // =========================================================================
+    // MOTOR DE CÁLCULO QFD
+    // =========================================================================
+    function calculateQFDMetrics() {
+      const rcMetrics = state.customerReqs.map(rc => {
+        const imp = Math.max(1, Number(rc.importance) || 1);
+        const our = Math.max(1, Number(rc.ourProduct) || 1);
+        const plan = Math.max(1, Number(rc.plan) || 1);
+        const sales = Number(rc.salesArg) || 1.0;
+        const improvementRatio = plan / our;
+        const absoluteWeight = imp * improvementRatio * sales;
+        return {
+          ...rc,
+          improvementRatio,
+          absoluteWeight,
+          relativeWeight: 0
+        };
+      });
+
+      const totalAbsoluteWeight = rcMetrics.reduce((acc, item) => acc + item.absoluteWeight, 0);
+      rcMetrics.forEach(item => {
+        item.relativeWeight = totalAbsoluteWeight > 0 ? (item.absoluteWeight / totalAbsoluteWeight) * 100 : 0;
+      });
+
+      const rpMetrics = state.productReqs.map(rp => {
+        let techImportance = 0;
+        rcMetrics.forEach(rc => {
+          const relVal = Number(state.relationships[`${rc.id}_${rp.id}`]) || 0;
+          if (relVal > 0) {
+            const baseWeight = state.calcMode === 'absolute' ? rc.absoluteWeight : rc.relativeWeight;
+            techImportance += baseWeight * relVal;
+          }
+        });
+        return {
+          ...rp,
+          techImportance,
+          relativePercent: 0
+        };
+      });
+
+      const totalTechImportance = rpMetrics.reduce((acc, item) => acc + item.techImportance, 0);
+      rpMetrics.forEach(item => {
+        item.relativePercent = totalTechImportance > 0 ? (item.techImportance / totalTechImportance) * 100 : 0;
+      });
+
+      return {
+        rcMetrics,
+        rpMetrics,
+        totalAbsoluteWeight,
+        totalTechImportance
+      };
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DO TELHADO SVG (CASA DA QUALIDADE)
+    // =========================================================================
+    function getRoofKey(idA, idB) {
+      return idA < idB ? `${idA}_${idB}` : `${idB}_${idA}`;
+    }
+
+    function renderRoofSVG() {
+      const n = state.productReqs.length;
+      const colW = 48;
+      if (n < 2) {
+        return `<div class="h-10 flex items-center justify-center text-[11px] text-slate-400 bg-slate-50/70">Adicione ao menos 2 Requisitos do Produto para exibir o telhado</div>`;
+      }
+
+      const totalW = n * colW;
+      const halfStep = colW / 2;
+      const roofH = n * halfStep + 8;
+
+      let diamondsHtml = '';
+
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const rpA = state.productReqs[i];
+          const rpB = state.productReqs[j];
+          const key = getRoofKey(rpA.id, rpB.id);
+          const corr = state.roof[key] || '';
+
+          const cx = ((i + j + 1) * colW) / 2;
+          const cy = roofH - ((j - i) * colW) / 2;
+
+          let fill = '#f8fafc';
+          let stroke = '#cbd5e1';
+          let textColor = '#475569';
+          if (corr === '++') {
+            fill = '#d1fae5';
+            stroke = '#10b981';
+            textColor = '#065f46';
+          } else if (corr === '+') {
+            fill = '#e0f2fe';
+            stroke = '#38bdf8';
+            textColor = '#075985';
+          } else if (corr === '-') {
+            fill = '#fef3c7';
+            stroke = '#f59e0b';
+            textColor = '#92400e';
+          } else if (corr === '--') {
+            fill = '#ffe4e6';
+            stroke = '#f43f5e';
+            textColor = '#9f1239';
+          }
+
+          diamondsHtml += `
+            <g class="cursor-pointer group" onclick="cycleRoofCorrelation('${rpA.id}', '${rpB.id}')" oncontextmenu="clearRoofCorrelation(event, '${rpA.id}', '${rpB.id}')">
+              <title>${rpA.code} × ${rpB.code}: ${corr || 'Sem correlação (clique para alterar)'}</title>
+              <polygon
+                points="${cx},${cy - halfStep} ${cx + halfStep},${cy} ${cx},${cy + halfStep} ${cx - halfStep},${cy}"
+                fill="${fill}"
+                stroke="${stroke}"
+                stroke-width="1.2"
+                class="transition-colors hover:opacity-85"
+              />
+              <text
+                x="${cx}"
+                y="${cy + 4}"
+                text-anchor="middle"
+                font-size="11"
+                font-weight="800"
+                fill="${textColor}"
+                style="pointer-events:none;"
+              >${corr}</text>
+            </g>
+          `;
+        }
+      }
+
+      return `
+        <svg width="${totalW}" height="${roofH}" viewBox="0 0 ${totalW} ${roofH}" class="block mx-auto overflow-visible">
+          ${diamondsHtml}
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DA TABELA PRINCIPAL DA MATRIZ QFD (CORES PASTÉIS)
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getDirectionSymbol(dir) {
+      if (dir === 'up') return { symbol: '▲', label: 'Maximizar', cls: 'text-emerald-700 bg-emerald-50 border-emerald-200' };
+      if (dir === 'down') return { symbol: '▼', label: 'Minimizar', cls: 'text-sky-700 bg-sky-50 border-sky-200' };
+      return { symbol: '◎', label: 'Valor Alvo', cls: 'text-indigo-700 bg-indigo-50 border-indigo-200' };
+    }
+
+    function renderQFDTable() {
+      const table = document.getElementById('qfd-table');
+      if (!table) return;
+
+      const { rcMetrics, rpMetrics, totalAbsoluteWeight, totalTechImportance } = calculateQFDMetrics();
+      const rpCount = rpMetrics.length;
+      const compCount = state.competitors.length;
+
+      let html = '';
+
+      // 1. LINHA DO TELHADO (OPCIONAL)
+      if (state.showRoof !== false) {
+        html += `
+          <thead>
+            <tr>
+              <th colspan="2" class="sticky-col-id bg-slate-50 border-b border-r border-slate-200 p-2 text-left align-bottom">
+                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Telhado da Casa da Qualidade</div>
+                <div class="text-[10px] text-slate-400 font-normal mt-0.5">Correlações técnicas entre Requisitos do Produto</div>
+              </th>
+              <th colspan="${rpCount}" class="bg-slate-50/60 border-b border-r border-slate-200 p-0 align-bottom">
+                ${renderRoofSVG()}
+              </th>
+              <th colspan="${6 + compCount}" class="bg-slate-50/40 border-b border-slate-200"></th>
+            </tr>
+          </thead>
+        `;
+      }
+
+      // 2. AGRUPAMENTO SUPERIOR DOS BLOCOS (CORES PASTÉIS)
+      html += `
+        <thead>
+          <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+            <th colspan="2" class="sticky-col-id bg-slate-100 border-b border-r border-slate-200 px-3 py-2 text-center">
+              Requisitos
+            </th>
+            <th colspan="${rpCount}" class="bg-indigo-100/80 text-indigo-900 border-b border-r border-slate-200 px-3 py-2 text-center">
+              Requisitos do Produto (Como / Engenharia)
+            </th>
+            <th colspan="2" class="bg-sky-100/80 text-sky-900 border-b border-r border-slate-200 px-2 py-2 text-center">
+              Avaliação Cliente
+            </th>
+            <th colspan="${1 + compCount}" class="bg-amber-100/80 text-amber-900 border-b border-r border-slate-200 px-2 py-2 text-center">
+              Benchmarking de Mercado (1-5)
+            </th>
+            <th colspan="4" class="bg-emerald-100/80 text-emerald-900 border-b border-slate-200 px-2 py-2 text-center">
+              Qualidade Planejada
+            </th>
+          </tr>
+
+          <!-- LINHA DE DIRECIONADOR DE MELHORIA -->
+          <tr class="bg-indigo-50/50 text-[11px]">
+            <th colspan="2" class="sticky-col-id bg-slate-100/90 border-b border-r border-slate-200 px-3 py-1.5 text-right font-semibold text-slate-600">
+              Direcionador de Melhoria →
+            </th>
+            ${rpMetrics.map(rp => {
+              const d = getDirectionSymbol(rp.direction);
+              return `
+                <th class="border-b border-r border-slate-200 p-1 text-center w-12 min-w-[48px]">
+                  <button
+                    onclick="cycleRPDirection('${rp.id}')"
+                    title="${d.label} (clique para alternar)"
+                    class="w-7 h-7 rounded-lg border ${d.cls} font-bold text-xs inline-flex items-center justify-center cursor-pointer hover:opacity-80 transition"
+                  >${d.symbol}</button>
+                </th>
+              `;
+            }).join('')}
+            <th colspan="${6 + compCount}" class="bg-slate-50/60 border-b border-slate-200"></th>
+          </tr>
+
+          <!-- CABEÇALHO PRINCIPAL: CÉLULA DIAGONAL + RPs VERTICAIS + COLUNAS DIREITAS -->
+          <tr>
+            <!-- Célula Dividida na Diagonal (O Quê vs Como) -->
+            <th colspan="2" class="sticky-col-id p-0 border-b border-r border-slate-300 align-stretch min-w-[270px] w-[270px] h-44 bg-white">
+              <div class="relative w-full h-full overflow-hidden">
+                <svg viewBox="0 0 270 176" preserveAspectRatio="none" class="w-full h-full block">
+                  <!-- Triângulo Superior Direito: Requisitos do Produto (Como) -->
+                  <polygon points="0,0 270,0 270,176" fill="#e0e7ff" />
+                  <!-- Triângulo Inferior Esquerdo: Requisitos do Cliente (O Quê) -->
+                  <polygon points="0,0 0,176 270,176" fill="#dcfce7" />
+                  <!-- Linha Diagonal Divisória -->
+                  <line x1="0" y1="0" x2="270" y2="176" stroke="#94a3b8" stroke-width="1.5" />
+                </svg>
+                <div class="absolute top-3 right-3 text-right font-bold text-[12px] text-indigo-950 leading-snug pointer-events-none">
+                  Requisitos do Produto<br/>(Como) →
+                </div>
+                <div class="absolute bottom-3 left-3 text-left font-bold text-[12px] text-emerald-950 leading-snug pointer-events-none">
+                  ↓ Requisitos do Cliente<br/>(O Quê)
+                </div>
+              </div>
+            </th>
+
+            <!-- Colunas dos Requisitos do Produto (Cabeçalhos Verticais Pastéis) -->
+            ${rpMetrics.map(rp => `
+              <th class="qfd-vertical-header bg-indigo-50/70 hover:bg-indigo-100/70 border-b border-r border-slate-200 p-1 w-12 min-w-[48px] max-w-[48px] h-44 align-bottom relative group transition">
+                <button
+                  onclick="removeProductReq('${rp.id}')"
+                  title="Remover ${rp.code}"
+                  class="no-print opacity-0 group-hover:opacity-100 absolute top-1 right-1 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded p-0.5 transition cursor-pointer z-10"
+                >
+                  <i data-lucide="x" class="w-3 h-3"></i>
+                </button>
+                <div class="flex flex-col items-center justify-between h-full py-1">
+                  <div class="vertical-header text-[11px] font-semibold text-slate-800 max-h-[122px] overflow-hidden text-left px-0.5" title="${escapeHtml(rp.name)}">
+                    <span
+                      contenteditable="true"
+                      onblur="updateProductReqField('${rp.id}', 'name', this.innerText)"
+                      onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"
+                      class="outline-none focus:bg-white focus:px-1 rounded cursor-text"
+                    >${escapeHtml(rp.name)}</span>
+                  </div>
+                  <span class="mt-1 px-1.5 py-0.5 rounded bg-indigo-200/80 text-indigo-950 font-bold text-[10px]">${rp.code}</span>
+                </div>
+              </th>
+            `).join('')}
+
+            <!-- Avaliação do Cliente -->
+            <th class="qfd-vertical-header bg-sky-50/80 border-b border-r border-slate-200 p-1 w-12 min-w-[48px] h-44 align-bottom">
+              <div class="vertical-header text-[11px] font-bold text-sky-950 mx-auto py-2">Importância Cliente (1-5)</div>
+            </th>
+            <th class="qfd-vertical-header bg-sky-50/80 border-b border-r border-slate-200 p-1 w-12 min-w-[48px] h-44 align-bottom">
+              <div class="vertical-header text-[11px] font-bold text-sky-950 mx-auto py-2">Modelo Kano (L / O / E)</div>
+            </th>
+
+            <!-- Benchmarking de Mercado -->
+            <th class="qfd-vertical-header bg-amber-50/90 border-b border-r border-slate-200 p-1 w-12 min-w-[48px] h-44 align-bottom">
+              <div class="vertical-header text-[11px] font-bold text-amber-950 mx-auto py-2">Nosso Produto</div>
+            </th>
+            ${state.competitors.map((comp, idx) => `
+              <th class="qfd-vertical-header bg-amber-50/60 border-b border-r border-slate-200 p-1 w-12 min-w-[48px] h-44 align-bottom relative group">
+                ${state.competitors.length > 1 ? `
+                  <button
+                    onclick="removeCompetitor('${comp.id}')"
+                    title="Remover ${escapeHtml(comp.name)}"
+                    class="no-print opacity-0 group-hover:opacity-100 absolute top-1 right-1 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded p-0.5 transition cursor-pointer z-10"
+                  >
+                    <i data-lucide="x" class="w-3 h-3"></i>
+                  </button>
+                ` : ''}
+                <div class="vertical-header text-[11px] font-bold text-amber-900 mx-auto py-2">
+                  <span
+                    contenteditable="true"
+                    onblur="updateCompetitorName('${comp.id}', this.innerText)"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"
+                    class="outline-none focus:bg-white focus:px-1 rounded cursor-text"
+                  >${escapeHtml(comp.name)}</span>
+                </div>
+              </th>
+            `).join('')}
+
+            <!-- Qualidade Planejada -->
+            <th class="qfd-vertical-header bg-emerald-50/80 border-b border-r border-slate-200 p-1 w-12 min-w-[48px] h-44 align-bottom">
+              <div class="vertical-header text-[11px] font-bold text-emerald-950 mx-auto py-2">Plano (Meta 1-5)</div>
+            </th>
+            <th class="qfd-vertical-header bg-emerald-50/60 border-b border-r border-slate-200 p-1 w-12 min-w-[48px] h-44 align-bottom">
+              <div class="vertical-header text-[11px] font-bold text-emerald-900 mx-auto py-2">Índice de Melhoria</div>
+            </th>
+            <th class="qfd-vertical-header bg-emerald-50/80 border-b border-r border-slate-200 p-1 w-14 min-w-[54px] h-44 align-bottom">
+              <div class="vertical-header text-[11px] font-bold text-emerald-950 mx-auto py-2">Argumento de Vendas</div>
+            </th>
+            <th class="qfd-vertical-header bg-emerald-100/70 border-b border-slate-200 p-1 w-14 min-w-[56px] h-44 align-bottom">
+              <div class="vertical-header text-[11px] font-bold text-emerald-950 mx-auto py-2">Peso Relativo (%)</div>
+            </th>
+          </tr>
+        </thead>
+      `;
+
+      // 3. CORPO DA MATRIZ: LINHAS DOS REQUISITOS DO CLIENTE (RCs)
+      html += `<tbody>`;
+      rcMetrics.forEach((rc, rowIdx) => {
+        const rowBg = rowIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50';
+        html += `
+          <tr class="${rowBg} hover:bg-sky-50/30 transition group">
+            <!-- Código RC -->
+            <td class="sticky-col-id bg-emerald-50/80 border-b border-r border-slate-200 px-2 py-1.5 font-bold text-emerald-900 text-center w-[52px] min-w-[52px]">
+              ${rc.code}
+            </td>
+
+            <!-- Descrição RC -->
+            <td class="sticky-col-desc ${rowIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50'} border-b border-r border-slate-300 px-2.5 py-1.5 text-slate-800 font-medium min-w-[218px] w-[218px]">
+              <div class="flex items-center justify-between gap-1.5">
+                <input
+                  type="text"
+                  value="${escapeHtml(rc.name)}"
+                  onchange="updateCustomerReqField('${rc.id}', 'name', this.value)"
+                  class="w-full bg-transparent focus:bg-emerald-50/60 focus:outline-none focus:ring-1 focus:ring-emerald-300 rounded px-1 py-0.5 text-xs text-slate-800"
+                />
+                <button
+                  onclick="removeCustomerReq('${rc.id}')"
+                  title="Remover ${rc.code}"
+                  class="no-print opacity-0 group-hover:opacity-100 text-rose-500 hover:text-rose-700 p-0.5 rounded transition cursor-pointer shrink-0"
+                >
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </td>
+
+            <!-- Células de Relacionamento RC x RP -->
+            ${rpMetrics.map(rp => {
+              const relVal = Number(state.relationships[`${rc.id}_${rp.id}`]) || 0;
+              let symbol = '';
+              let cellCls = 'text-slate-300 hover:bg-indigo-50/60';
+              if (relVal === 9) {
+                symbol = '◉';
+                cellCls = 'bg-emerald-100/85 text-emerald-900 font-extrabold text-base hover:bg-emerald-200/80';
+              } else if (relVal === 3) {
+                symbol = '○';
+                cellCls = 'bg-sky-100/85 text-sky-900 font-bold text-base hover:bg-sky-200/80';
+              } else if (relVal === 1) {
+                symbol = '△';
+                cellCls = 'bg-amber-100/85 text-amber-900 font-bold text-sm hover:bg-amber-200/80';
+              }
+              return `
+                <td class="border-b border-r border-slate-200 p-0 text-center w-12 min-w-[48px]">
+                  <button
+                    onclick="cycleRelationship('${rc.id}', '${rp.id}')"
+                    oncontextmenu="clearRelationship(event, '${rc.id}', '${rp.id}')"
+                    title="${rc.code} × ${rp.code}: ${relVal ? relVal + ' pts' : 'Sem relação'}"
+                    class="cell-btn w-full h-9 flex items-center justify-center cursor-pointer ${cellCls}"
+                  >${symbol}</button>
+                </td>
+              `;
+            }).join('')}
+
+            <!-- Importância Cliente (1-5) -->
+            <td class="bg-sky-50/40 border-b border-r border-slate-200 p-1 text-center">
+              <select
+                onchange="updateCustomerReqField('${rc.id}', 'importance', Number(this.value))"
+                class="w-10 bg-white border border-sky-200 rounded px-1 py-1 text-center font-bold text-sky-950 focus:outline-none cursor-pointer"
+              >
+                ${[1, 2, 3, 4, 5].map(v => `<option value="${v}" ${rc.importance === v ? 'selected' : ''}>${v}</option>`).join('')}
+              </select>
+            </td>
+
+            <!-- Modelo Kano -->
+            <td class="bg-sky-50/40 border-b border-r border-slate-200 p-1 text-center">
+              <select
+                onchange="updateCustomerReqField('${rc.id}', 'kano', this.value)"
+                class="w-10 bg-white border border-sky-200 rounded px-1 py-1 text-center font-bold text-sky-900 focus:outline-none cursor-pointer"
+              >
+                <option value="L" ${rc.kano === 'L' ? 'selected' : ''}>L</option>
+                <option value="O" ${rc.kano === 'O' ? 'selected' : ''}>O</option>
+                <option value="E" ${rc.kano === 'E' ? 'selected' : ''}>E</option>
+              </select>
+            </td>
+
+            <!-- Benchmarking: Nosso Produto -->
+            <td class="bg-amber-50/50 border-b border-r border-slate-200 p-1 text-center">
+              <select
+                onchange="updateCustomerReqField('${rc.id}', 'ourProduct', Number(this.value))"
+                class="w-10 bg-white border border-amber-300 rounded px-1 py-1 text-center font-bold text-amber-950 focus:outline-none cursor-pointer"
+              >
+                ${[1, 2, 3, 4, 5].map(v => `<option value="${v}" ${rc.ourProduct === v ? 'selected' : ''}>${v}</option>`).join('')}
+              </select>
+            </td>
+
+            <!-- Benchmarking: Concorrentes -->
+            ${state.competitors.map(comp => {
+              const cVal = Number(rc.competitors?.[comp.id]) || 1;
+              return `
+                <td class="bg-amber-50/30 border-b border-r border-slate-200 p-1 text-center">
+                  <select
+                    onchange="updateCustomerCompetitorScore('${rc.id}', '${comp.id}', Number(this.value))"
+                    class="w-10 bg-white border border-amber-200 rounded px-1 py-1 text-center font-semibold text-slate-700 focus:outline-none cursor-pointer"
+                  >
+                    ${[1, 2, 3, 4, 5].map(v => `<option value="${v}" ${cVal === v ? 'selected' : ''}>${v}</option>`).join('')}
+                  </select>
+                </td>
+              `;
+            }).join('')}
+
+            <!-- Qualidade Planejada: Plano (Meta 1-5) -->
+            <td class="bg-emerald-50/40 border-b border-r border-slate-200 p-1 text-center">
+              <select
+                onchange="updateCustomerReqField('${rc.id}', 'plan', Number(this.value))"
+                class="w-10 bg-white border border-emerald-300 rounded px-1 py-1 text-center font-bold text-emerald-950 focus:outline-none cursor-pointer"
+              >
+                ${[1, 2, 3, 4, 5].map(v => `<option value="${v}" ${rc.plan === v ? 'selected' : ''}>${v}</option>`).join('')}
+              </select>
+            </td>
+
+            <!-- Índice de Melhoria -->
+            <td class="bg-emerald-50/30 border-b border-r border-slate-200 px-1.5 py-1.5 text-center font-semibold text-slate-700">
+              ${rc.improvementRatio.toFixed(2)}
+            </td>
+
+            <!-- Argumento de Vendas -->
+            <td class="bg-emerald-50/40 border-b border-r border-slate-200 p-1 text-center">
+              <select
+                onchange="updateCustomerReqField('${rc.id}', 'salesArg', Number(this.value))"
+                class="w-12 bg-white border border-emerald-200 rounded px-1 py-1 text-center font-semibold text-emerald-900 focus:outline-none cursor-pointer"
+              >
+                <option value="1" ${Number(rc.salesArg) === 1 ? 'selected' : ''}>1,0</option>
+                <option value="1.2" ${Number(rc.salesArg) === 1.2 ? 'selected' : ''}>1,2</option>
+                <option value="1.5" ${Number(rc.salesArg) === 1.5 ? 'selected' : ''}>1,5</option>
+              </select>
+            </td>
+
+            <!-- Peso Relativo (%) -->
+            <td class="bg-emerald-100/60 border-b border-slate-200 px-2 py-1.5 text-center font-bold text-emerald-950">
+              ${rc.relativeWeight.toFixed(1)}%
+            </td>
+          </tr>
+        `;
+      });
+      html += `</tbody>`;
+
+      // 4. RODAPÉ DA MATRIZ: IMPORTÂNCIA TÉCNICA, PERCENTUAL E BENCHMARKING TÉCNICO
+      const maxPct = Math.max(...rpMetrics.map(r => r.relativePercent), 0.1);
+
+      html += `
+        <tfoot>
+          <!-- Grau de Importância Técnica -->
+          <tr class="bg-indigo-50/80 font-bold text-indigo-950">
+            <td colspan="2" class="sticky-col-id bg-indigo-100/80 border-t-2 border-b border-r border-slate-300 px-3 py-2 text-right">
+              Grau de Importância Técnica
+            </td>
+            ${rpMetrics.map(rp => `
+              <td class="border-t-2 border-b border-r border-slate-200 px-1 py-2 text-center text-xs font-extrabold text-indigo-950">
+                ${rp.techImportance.toFixed(1)}
+              </td>
+            `).join('')}
+            <td colspan="${5 + compCount}" class="bg-slate-50 border-t-2 border-b border-r border-slate-200 px-3 py-2 text-right text-[11px] font-semibold text-slate-600">
+              Total Peso Relativo:
+            </td>
+            <td class="bg-emerald-100/80 border-t-2 border-b border-slate-200 px-2 py-2 text-center font-extrabold text-emerald-950">
+              100%
+            </td>
+          </tr>
+
+          <!-- Percentual de Importância (%) - Cor interrompida exatamente no último RP -->
+          <tr>
+            <td colspan="2" class="sticky-col-id bg-sky-100/80 border-b border-r border-slate-300 px-3 py-2 text-right font-bold text-sky-950">
+              Percentual de Importância (%)
+            </td>
+            ${rpMetrics.map((rp, idx) => {
+              const ratio = rp.relativePercent / maxPct;
+              const cellBg = ratio > 0.75
+                ? 'bg-sky-200/85 text-sky-950'
+                : ratio > 0.4
+                  ? 'bg-sky-100/85 text-sky-900'
+                  : 'bg-sky-50/90 text-slate-800';
+              const rightBorder = idx === rpMetrics.length - 1 ? 'border-r-2 border-r-slate-300' : 'border-r border-r-slate-200';
+              return `
+                <td class="${cellBg} border-b ${rightBorder} border-slate-200 px-1 py-2 text-center font-extrabold text-xs">
+                  ${rp.relativePercent.toFixed(1)}%
+                </td>
+              `;
+            }).join('')}
+            <td colspan="${6 + compCount}" class="bg-white border-b border-slate-200"></td>
+          </tr>
+
+          <!-- Unidade de Medida -->
+          <tr class="bg-white">
+            <td colspan="2" class="sticky-col-id bg-slate-100/80 border-b border-r border-slate-300 px-3 py-1.5 text-right font-semibold text-slate-700">
+              Unidade de Medida
+            </td>
+            ${rpMetrics.map(rp => `
+              <td class="border-b border-r border-slate-200 p-1 text-center">
+                <input
+                  type="text"
+                  value="${escapeHtml(rp.unit || '')}"
+                  placeholder="-"
+                  onchange="updateProductReqField('${rp.id}', 'unit', this.value)"
+                  class="w-full text-center text-[11px] text-slate-700 bg-transparent focus:bg-indigo-50/50 rounded py-0.5 focus:outline-none"
+                />
+              </td>
+            `).join('')}
+            <td colspan="${6 + compCount}" class="bg-slate-50/40 border-b border-slate-200"></td>
+          </tr>
+
+          <!-- Nosso Produto (Valor Técnico Atual) -->
+          <tr class="bg-amber-50/35">
+            <td colspan="2" class="sticky-col-id bg-amber-100/60 border-b border-r border-slate-300 px-3 py-1.5 text-right font-semibold text-amber-950">
+              Nosso Produto (Valor Atual)
+            </td>
+            ${rpMetrics.map(rp => `
+              <td class="border-b border-r border-slate-200 p-1 text-center">
+                <input
+                  type="text"
+                  value="${escapeHtml(rp.ourValue || '')}"
+                  placeholder="-"
+                  onchange="updateProductReqField('${rp.id}', 'ourValue', this.value)"
+                  class="w-full text-center text-[11px] font-semibold text-amber-950 bg-transparent focus:bg-white rounded py-0.5 focus:outline-none"
+                />
+              </td>
+            `).join('')}
+            <td colspan="${6 + compCount}" class="bg-slate-50/40 border-b border-slate-200"></td>
+          </tr>
+
+          <!-- Concorrentes (Avaliação Técnica) -->
+          ${state.competitors.map(comp => `
+            <tr class="bg-amber-50/20">
+              <td colspan="2" class="sticky-col-id bg-amber-50/80 border-b border-r border-slate-300 px-3 py-1.5 text-right font-medium text-amber-900">
+                ${escapeHtml(comp.name)} (Técnico)
+              </td>
+              ${rpMetrics.map(rp => `
+                <td class="border-b border-r border-slate-200 p-1 text-center">
+                  <input
+                    type="text"
+                    value="${escapeHtml(rp.compValues?.[comp.id] || '')}"
+                    placeholder="-"
+                    onchange="updateProductCompetitorValue('${rp.id}', '${comp.id}', this.value)"
+                    class="w-full text-center text-[11px] text-slate-700 bg-transparent focus:bg-white rounded py-0.5 focus:outline-none"
+                  />
+                </td>
+              `).join('')}
+              <td colspan="${6 + compCount}" class="bg-slate-50/40 border-b border-slate-200"></td>
+            </tr>
+          `).join('')}
+
+          <!-- Plano / Valor Meta -->
+          <tr class="bg-emerald-50/40">
+            <td colspan="2" class="sticky-col-id bg-emerald-100/70 border-b border-r border-slate-300 px-3 py-1.5 text-right font-bold text-emerald-950">
+              Plano (Valor Meta)
+            </td>
+            ${rpMetrics.map(rp => `
+              <td class="border-b border-r border-slate-200 p-1 text-center">
+                <input
+                  type="text"
+                  value="${escapeHtml(rp.targetValue || '')}"
+                  placeholder="Meta"
+                  onchange="updateProductReqField('${rp.id}', 'targetValue', this.value)"
+                  class="w-full text-center text-[11px] font-bold text-emerald-950 bg-transparent focus:bg-white rounded py-0.5 focus:outline-none"
+                />
+              </td>
+            `).join('')}
+            <td colspan="${6 + compCount}" class="bg-slate-50/40 border-b border-slate-200"></td>
+          </tr>
+
+          <!-- Dificuldade Técnica -->
+          <tr class="bg-slate-50/60">
+            <td colspan="2" class="sticky-col-id bg-slate-100 border-r border-slate-300 px-3 py-1.5 text-right font-semibold text-slate-700">
+              Dificuldade Técnica (1-5)
+            </td>
+            ${rpMetrics.map(rp => `
+              <td class="border-r border-slate-200 p-1 text-center">
+                <select
+                  onchange="updateProductReqField('${rp.id}', 'difficulty', Number(this.value))"
+                  class="w-10 bg-white border border-slate-200 rounded px-0.5 py-0.5 text-center font-semibold text-slate-700 text-[11px] focus:outline-none cursor-pointer"
+                >
+                  ${[1, 2, 3, 4, 5].map(v => `<option value="${v}" ${Number(rp.difficulty) === v ? 'selected' : ''}>${v}</option>`).join('')}
+                </select>
+              </td>
+            `).join('')}
+            <td colspan="${6 + compCount}" class="bg-slate-50/40"></td>
+          </tr>
+        </tfoot>
+      `;
+
+      table.innerHTML = html;
+
+      const statsEl = document.getElementById('matrix-stats');
+      if (statsEl) {
+        statsEl.textContent = `${rcMetrics.length} Requisitos do Cliente (RC) × ${rpMetrics.length} Requisitos do Produto (RP) • ${compCount} Concorrente(s)`;
+      }
+
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    // =========================================================================
+    // MANIPULADORES DE INTERAÇÃO DINÂMICA (RCs, RPs, CONCORRENTES, TELHADO)
+    // =========================================================================
+    function addCustomerReq() {
+      const nextNum = state.customerReqs.length + 1;
+      const compScores = {};
+      state.competitors.forEach(c => { compScores[c.id] = 1; });
+
+      state.customerReqs.push({
+        id: `rc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        code: `RC${nextNum}`,
+        name: `Novo Requisito do Cliente ${nextNum}`,
+        importance: 1,
+        kano: 'L',
+        ourProduct: 1,
+        competitors: compScores,
+        plan: 1,
+        salesArg: 1.0
+      });
+      autoSaveAndRender();
+      showToast(`Requisito RC${nextNum} adicionado!`);
+    }
+
+    function removeCustomerReq(id) {
+      if (state.customerReqs.length <= 1) {
+        showToast('A matriz precisa ter pelo menos 1 Requisito do Cliente.');
+        return;
+      }
+      state.customerReqs = state.customerReqs.filter(rc => rc.id !== id);
+      state.customerReqs.forEach((rc, idx) => { rc.code = `RC${idx + 1}`; });
+      Object.keys(state.relationships).forEach(key => {
+        if (key.startsWith(`${id}_`)) delete state.relationships[key];
+      });
+      autoSaveAndRender();
+    }
+
+    function updateCustomerReqField(id, field, value) {
+      const rc = state.customerReqs.find(item => item.id === id);
+      if (!rc) return;
+      rc[field] = value;
+      autoSaveAndRender();
+    }
+
+    function updateCustomerCompetitorScore(rcId, compId, value) {
+      const rc = state.customerReqs.find(item => item.id === rcId);
+      if (!rc) return;
+      rc.competitors = rc.competitors || {};
+      rc.competitors[compId] = value;
+      autoSaveAndRender();
+    }
+
+    function addProductReq() {
+      const nextNum = state.productReqs.length + 1;
+      const compValues = {};
+      state.competitors.forEach(c => { compValues[c.id] = ''; });
+
+      state.productReqs.push({
+        id: `rp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        code: `RP${nextNum}`,
+        name: `Novo Requisito do Produto ${nextNum}`,
+        direction: 'target',
+        unit: '',
+        ourValue: '',
+        compValues,
+        targetValue: '',
+        difficulty: 3
+      });
+      autoSaveAndRender();
+      showToast(`Requisito RP${nextNum} adicionado!`);
+    }
+
+    function removeProductReq(id) {
+      if (state.productReqs.length <= 1) {
+        showToast('A matriz precisa ter pelo menos 1 Requisito do Produto.');
+        return;
+      }
+      state.productReqs = state.productReqs.filter(rp => rp.id !== id);
+      state.productReqs.forEach((rp, idx) => { rp.code = `RP${idx + 1}`; });
+      Object.keys(state.relationships).forEach(key => {
+        if (key.endsWith(`_${id}`)) delete state.relationships[key];
+      });
+      Object.keys(state.roof).forEach(key => {
+        if (key.includes(id)) delete state.roof[key];
+      });
+      autoSaveAndRender();
+    }
+
+    function updateProductReqField(id, field, value) {
+      const rp = state.productReqs.find(item => item.id === id);
+      if (!rp) return;
+      rp[field] = value;
+      autoSaveAndRender();
+    }
+
+    function updateProductCompetitorValue(rpId, compId, value) {
+      const rp = state.productReqs.find(item => item.id === rpId);
+      if (!rp) return;
+      rp.compValues = rp.compValues || {};
+      rp.compValues[compId] = value;
+      autoSaveAndRender();
+    }
+
+    function cycleRPDirection(id) {
+      const rp = state.productReqs.find(item => item.id === id);
+      if (!rp) return;
+      const order = ['target', 'up', 'down'];
+      const next = order[(order.indexOf(rp.direction) + 1) % order.length];
+      rp.direction = next;
+      autoSaveAndRender();
+    }
+
+    function cycleRelationship(rcId, rpId) {
+      const key = `${rcId}_${rpId}`;
+      const order = [0, 1, 3, 9];
+      const current = Number(state.relationships[key]) || 0;
+      const next = order[(order.indexOf(current) + 1) % order.length];
+      if (next === 0) {
+        delete state.relationships[key];
+      } else {
+        state.relationships[key] = next;
+      }
+      autoSaveAndRender();
+    }
+
+    function clearRelationship(event, rcId, rpId) {
+      event.preventDefault();
+      delete state.relationships[`${rcId}_${rpId}`];
+      autoSaveAndRender();
+    }
+
+    function cycleRoofCorrelation(idA, idB) {
+      const key = getRoofKey(idA, idB);
+      const order = ['', '++', '+', '-', '--'];
+      const current = state.roof[key] || '';
+      const next = order[(order.indexOf(current) + 1) % order.length];
+      if (!next) {
+        delete state.roof[key];
+      } else {
+        state.roof[key] = next;
+      }
+      autoSaveAndRender();
+    }
+
+    function clearRoofCorrelation(event, idA, idB) {
+      event.preventDefault();
+      delete state.roof[getRoofKey(idA, idB)];
+      autoSaveAndRender();
+    }
+
+    function addCompetitor() {
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      const idx = state.competitors.length;
+      const suffix = idx === 0 ? 'X' : idx === 1 ? 'Y' : idx === 2 ? 'Z' : (letters[idx] || (idx + 1));
+      const newId = `comp_${Date.now()}_${idx}`;
+      const name = `Concorrente ${suffix}`;
+
+      state.competitors.push({ id: newId, name });
+      state.customerReqs.forEach(rc => {
+        rc.competitors = rc.competitors || {};
+        rc.competitors[newId] = 1;
+      });
+      state.productReqs.forEach(rp => {
+        rp.compValues = rp.compValues || {};
+        rp.compValues[newId] = '';
+      });
+      autoSaveAndRender();
+      showToast(`${name} adicionado ao Benchmarking!`);
+    }
+
+    function removeCompetitor(compId) {
+      if (state.competitors.length <= 1) return;
+      state.competitors = state.competitors.filter(c => c.id !== compId);
+      state.customerReqs.forEach(rc => {
+        if (rc.competitors) delete rc.competitors[compId];
+      });
+      state.productReqs.forEach(rp => {
+        if (rp.compValues) delete rp.compValues[compId];
+      });
+      autoSaveAndRender();
+    }
+
+    function updateCompetitorName(compId, newName) {
+      const comp = state.competitors.find(c => c.id === compId);
+      if (!comp) return;
+      comp.name = newName.trim() || comp.name;
+      autoSaveAndRender();
+    }
+
+    function toggleRoofVisibility() {
+      state.showRoof = document.getElementById('toggle-roof').checked;
+      autoSaveAndRender();
+    }
+
+    function changeCalcMode(mode) {
+      state.calcMode = mode;
+      autoSaveAndRender();
+    }
+
+    // =========================================================================
+    // NAVEGAÇÃO ENTRE ABAS E GRÁFICOS / ANÁLISE DE DECISÃO
+    // =========================================================================
+    function switchTab(tab) {
+      activeTab = tab;
+      const viewMatrix = document.getElementById('view-matrix');
+      const viewCharts = document.getElementById('view-charts');
+      const btnMatrix = document.getElementById('tab-btn-matrix');
+      const btnCharts = document.getElementById('tab-btn-charts');
+
+      if (tab === 'matrix') {
+        viewMatrix.classList.remove('hidden');
+        viewCharts.classList.add('hidden');
+        btnMatrix.className = 'flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-semibold bg-petrol-600 text-white shadow transition cursor-pointer';
+        btnCharts.className = 'flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-700/70 transition cursor-pointer';
+        renderQFDTable();
+      } else {
+        viewMatrix.classList.add('hidden');
+        viewCharts.classList.remove('hidden');
+        btnCharts.className = 'flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-semibold bg-petrol-600 text-white shadow transition cursor-pointer';
+        btnMatrix.className = 'flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-700/70 transition cursor-pointer';
+        renderChartsAndAnalytics();
+      }
+    }
+
+    function setBenchmarkChartType(type) {
+      benchmarkChartType = type;
+      const btnRadar = document.getElementById('btn-bench-radar');
+      const btnBar = document.getElementById('btn-bench-bar');
+      if (type === 'radar') {
+        btnRadar.className = 'px-2 py-1 rounded bg-white shadow-xs font-semibold text-slate-800 cursor-pointer';
+        btnBar.className = 'px-2 py-1 rounded text-slate-600 cursor-pointer';
+      } else {
+        btnBar.className = 'px-2 py-1 rounded bg-white shadow-xs font-semibold text-slate-800 cursor-pointer';
+        btnRadar.className = 'px-2 py-1 rounded text-slate-600 cursor-pointer';
+      }
+      renderChartsAndAnalytics();
+    }
+
+    function renderChartsAndAnalytics() {
+      const { rcMetrics, rpMetrics } = calculateQFDMetrics();
+
+      const sortedRPs = [...rpMetrics].sort((a, b) => b.techImportance - a.techImportance);
+      const topRP = sortedRPs[0];
+      const sortedRCs = [...rcMetrics].sort((a, b) => b.relativeWeight - a.relativeWeight);
+      const topRC = sortedRCs[0];
+      const avgGap = rcMetrics.reduce((acc, rc) => acc + (rc.plan - rc.ourProduct), 0) / (rcMetrics.length || 1);
+
+      const kpiContainer = document.getElementById('kpi-cards');
+      if (kpiContainer) {
+        kpiContainer.innerHTML = `
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <div class="text-xs font-semibold text-slate-500 uppercase">Requisito Técnico #1</div>
+            <div class="text-lg font-extrabold text-indigo-900 mt-1 truncate" title="${escapeHtml(topRP?.name || '-')}">${topRP ? `${topRP.code} • ${escapeHtml(topRP.name)}` : '-'}</div>
+            <div class="text-xs text-indigo-600 font-semibold mt-1">${topRP ? topRP.relativePercent.toFixed(1) + '% de participação técnica' : ''}</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <div class="text-xs font-semibold text-slate-500 uppercase">Maior Demanda do Cliente</div>
+            <div class="text-lg font-extrabold text-emerald-900 mt-1 truncate" title="${escapeHtml(topRC?.name || '-')}">${topRC ? `${topRC.code} • ${escapeHtml(topRC.name)}` : '-'}</div>
+            <div class="text-xs text-emerald-600 font-semibold mt-1">${topRC ? topRC.relativeWeight.toFixed(1) + '% de peso relativo' : ''}</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <div class="text-xs font-semibold text-slate-500 uppercase">Gap Médio vs. Meta</div>
+            <div class="text-lg font-extrabold text-amber-800 mt-1">+${avgGap.toFixed(2)} pts</div>
+            <div class="text-xs text-slate-500 mt-1">Diferença média (Plano - Nosso Produto)</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <div class="text-xs font-semibold text-slate-500 uppercase">Escopo da Matriz</div>
+            <div class="text-lg font-extrabold text-slate-800 mt-1">${rcMetrics.length} RCs × ${rpMetrics.length} RPs</div>
+            <div class="text-xs text-slate-500 mt-1">${Object.keys(state.relationships).length} relações mapeadas</div>
+          </div>
+        `;
+      }
+
+      // 1. Gráfico de Pareto
+      const paretoCanvas = document.getElementById('paretoChart');
+      if (paretoCanvas && window.Chart) {
+        if (paretoChartInstance) paretoChartInstance.destroy();
+        let cumulative = 0;
+        const cumData = sortedRPs.map(rp => {
+          cumulative += rp.relativePercent;
+          return Number(cumulative.toFixed(1));
+        });
+
+        paretoChartInstance = new Chart(paretoCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: sortedRPs.map(rp => rp.code),
+            datasets: [
+              {
+                label: 'Importância Relativa (%)',
+                data: sortedRPs.map(rp => Number(rp.relativePercent.toFixed(1))),
+                backgroundColor: 'rgba(99, 102, 241, 0.72)',
+                borderColor: 'rgb(79, 70, 229)',
+                borderWidth: 1,
+                borderRadius: 6,
+                yAxisID: 'y'
+              },
+              {
+                label: '% Acumulado',
+                data: cumData,
+                type: 'line',
+                borderColor: 'rgb(225, 29, 72)',
+                backgroundColor: 'rgba(225, 29, 72, 0.15)',
+                borderWidth: 2.5,
+                tension: 0.25,
+                pointRadius: 4,
+                yAxisID: 'y1'
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { beginAtZero: true, title: { display: true, text: 'Participação (%)' } },
+              y1: { beginAtZero: true, max: 100, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Acumulado (%)' } }
+            }
+          }
+        });
+      }
+
+      // 2. Gráfico de Benchmarking
+      const benchCanvas = document.getElementById('benchmarkChart');
+      if (benchCanvas && window.Chart) {
+        if (benchmarkChartInstance) benchmarkChartInstance.destroy();
+
+        const datasets = [
+          {
+            label: 'Nosso Produto',
+            data: rcMetrics.map(rc => rc.ourProduct),
+            borderColor: '#0284c7',
+            backgroundColor: 'rgba(2, 132, 199, 0.2)',
+            borderWidth: 2.5
+          },
+          {
+            label: 'Plano (Meta)',
+            data: rcMetrics.map(rc => rc.plan),
+            borderColor: '#059669',
+            backgroundColor: 'rgba(5, 150, 105, 0.16)',
+            borderDash: [5, 5],
+            borderWidth: 2.5
+          },
+          ...state.competitors.map((comp, idx) => {
+            const pal = COMPETITOR_PALETTE[idx % COMPETITOR_PALETTE.length];
+            return {
+              label: comp.name,
+              data: rcMetrics.map(rc => Number(rc.competitors?.[comp.id]) || 1),
+              borderColor: pal.stroke,
+              backgroundColor: pal.fill,
+              borderWidth: 2
+            };
+          })
+        ];
+
+        benchmarkChartInstance = new Chart(benchCanvas.getContext('2d'), {
+          type: benchmarkChartType,
+          data: {
+            labels: rcMetrics.map(rc => rc.code),
+            datasets
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: benchmarkChartType === 'radar'
+              ? { r: { min: 0, max: 5, ticks: { stepSize: 1 } } }
+              : { y: { min: 0, max: 5, ticks: { stepSize: 1 } } }
+          }
+        });
+      }
+
+      // 3. Tabela de Ranking dos RPs
+      const rankingTable = document.getElementById('ranking-table');
+      if (rankingTable) {
+        rankingTable.innerHTML = `
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 text-xs uppercase border-b border-slate-200">
+              <th class="py-2.5 px-3 font-bold">Pos.</th>
+              <th class="py-2.5 px-3 font-bold">Código</th>
+              <th class="py-2.5 px-3 font-bold">Requisito do Produto</th>
+              <th class="py-2.5 px-3 font-bold text-center">Direção</th>
+              <th class="py-2.5 px-3 font-bold text-right">Imp. Técnica</th>
+              <th class="py-2.5 px-3 font-bold">Participação (%)</th>
+              <th class="py-2.5 px-3 font-bold text-center">Meta</th>
+              <th class="py-2.5 px-3 font-bold text-center">Dificuldade</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${sortedRPs.map((rp, idx) => {
+              const dir = getDirectionSymbol(rp.direction);
+              return `
+                <tr class="hover:bg-slate-50">
+                  <td class="py-2.5 px-3 font-bold text-slate-700">#${idx + 1}</td>
+                  <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 font-bold text-xs">${rp.code}</span></td>
+                  <td class="py-2.5 px-3 font-medium text-slate-800">${escapeHtml(rp.name)}</td>
+                  <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded border ${dir.cls} text-xs font-bold">${dir.symbol}</span></td>
+                  <td class="py-2.5 px-3 text-right font-semibold text-slate-700">${rp.techImportance.toFixed(1)}</td>
+                  <td class="py-2.5 px-3">
+                    <div class="flex items-center gap-2">
+                      <div class="flex-1 bg-slate-100 rounded-full h-2 overflow-hidden min-w-[80px]">
+                        <div class="bg-indigo-500 h-full rounded-full" style="width: ${Math.min(100, rp.relativePercent)}%"></div>
+                      </div>
+                      <span class="font-bold text-indigo-950 text-xs w-12 text-right">${rp.relativePercent.toFixed(1)}%</span>
+                    </div>
+                  </td>
+                  <td class="py-2.5 px-3 text-center font-semibold text-emerald-800">${escapeHtml(rp.targetValue || '-')} ${escapeHtml(rp.unit || '')}</td>
+                  <td class="py-2.5 px-3 text-center font-semibold text-slate-600">${rp.difficulty}/5</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // PERSISTÊNCIA LOCAL (LOCALSTORAGE)
+    // =========================================================================
+    function autoSaveAndRender() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CURRENT, JSON.stringify(state));
+        const indicator = document.getElementById('save-indicator');
+        if (indicator) {
+          indicator.classList.remove('hidden');
+          setTimeout(() => indicator.classList.add('hidden'), 1500);
+        }
+      } catch (e) {
+        console.warn('Não foi possível salvar automaticamente:', e);
+      }
+      renderQFDTable();
+    }
+
+    document.getElementById('project-title-input').addEventListener('input', function () {
+      state.name = this.value;
+      try {
+        localStorage.setItem(STORAGE_KEY_CURRENT, JSON.stringify(state));
+      } catch (e) {}
+    });
+
+    function syncUIControlsFromState() {
+      document.getElementById('project-title-input').value = state.name || 'Novo Projeto';
+      document.getElementById('toggle-roof').checked = state.showRoof !== false;
+      document.getElementById('calc-mode-select').value = state.calcMode || 'relative';
+    }
+
+    function loadExampleProject() {
+      state = createExampleProjectData();
+      syncUIControlsFromState();
+      autoSaveAndRender();
+      if (activeTab === 'charts') renderChartsAndAnalytics();
+      showToast('Exemplo prático carregado!');
+    }
+
+    function confirmNewProject() {
+      openModal({
+        title: 'Limpar Todos os Dados',
+        message: 'Deseja limpar os dados atuais e iniciar uma nova Matriz QFD em branco (com valores iniciais padrão em 1)?',
+        confirmText: 'Limpar Todos os Dados',
+        onConfirm: () => {
+          state = createEmptyProjectData();
+          syncUIControlsFromState();
+          autoSaveAndRender();
+          if (activeTab === 'charts') renderChartsAndAnalytics();
+          showToast('Todos os dados foram limpos!');
+        }
+      });
+    }
+
+    // =========================================================================
+    // EXPORTAÇÃO PARA GOOGLE DOCS (COLUNAS 1, 2, 3, 5 E % DA 6)
+    // =========================================================================
+    function buildRankingGoogleDocsHTML() {
+      const { rpMetrics } = calculateQFDMetrics();
+      const sortedRPs = [...rpMetrics].sort((a, b) => b.techImportance - a.techImportance);
+
+      const rowsHtml = sortedRPs.map((rp, idx) => `
+        <tr>
+          <td style="border:1px solid #cbd5e1;padding:6px 10px;text-align:center;font-weight:bold;">#${idx + 1}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 10px;text-align:center;font-weight:bold;">${escapeHtml(rp.code)}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 10px;">${escapeHtml(rp.name)}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 10px;text-align:right;">${rp.techImportance.toFixed(1)}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 10px;text-align:right;font-weight:bold;">${rp.relativePercent.toFixed(1)}%</td>
+        </tr>
+      `).join('');
+
+      return `
+        <div style="font-family:Arial,sans-serif;">
+          <h3 style="margin:0 0 8px 0;color:#0f172a;">Ranking de Prioridade dos Requisitos do Produto — ${escapeHtml(state.name || 'Projeto QFD')}</h3>
+          <table style="border-collapse:collapse;width:100%;font-size:11pt;">
+            <thead>
+              <tr style="background-color:#e0e7ff;color:#1e1b4b;">
+                <th style="border:1px solid #cbd5e1;padding:7px 10px;text-align:center;">Pos.</th>
+                <th style="border:1px solid #cbd5e1;padding:7px 10px;text-align:center;">Código</th>
+                <th style="border:1px solid #cbd5e1;padding:7px 10px;text-align:left;">Requisito do Produto</th>
+                <th style="border:1px solid #cbd5e1;padding:7px 10px;text-align:right;">Imp. Técnica</th>
+                <th style="border:1px solid #cbd5e1;padding:7px 10px;text-align:right;">Participação (%)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function copyRichTableToClipboard(htmlSnippet) {
+      const container = document.createElement('div');
+      container.innerHTML = htmlSnippet;
+      container.style.position = 'fixed';
+      container.style.left = '-9999px';
+      container.style.top = '0';
+      container.style.background = '#ffffff';
+      document.body.appendChild(container);
+
+      const range = document.createRange();
+      range.selectNodeContents(container);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (e) {
+        copied = false;
+      }
+      selection.removeAllRanges();
+      document.body.removeChild(container);
+      return copied;
+    }
+
+    function downloadRankingAsDocFile() {
+      const tableHtml = buildRankingGoogleDocsHTML();
+      const docContent = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>${tableHtml}</body></html>`;
+      const blob = new Blob(['\ufeff', docContent], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const safeName = (state.name || 'Ranking_QFD').replace(/[^a-zA-Z0-9_-]/g, '_');
+      link.href = url;
+      link.download = `${safeName}_Ranking_GoogleDocs.doc`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast('Arquivo .doc baixado!');
+    }
+
+    function exportRankingToGoogleDocs() {
+      const htmlSnippet = buildRankingGoogleDocsHTML();
+      copyRichTableToClipboard(htmlSnippet);
+
+      openModal({
+        title: 'Tabela Pronta para Google Docs',
+        message: `
+          <p class="mb-3">A tabela com as colunas <b>Pos.</b>, <b>Código</b>, <b>Requisito do Produto</b>, <b>Imp. Técnica</b> e <b>Participação (%)</b> foi copiada para a área de transferência.</p>
+          <p class="text-xs text-slate-500 mb-4">Abra o seu documento no Google Docs e pressione <b>Ctrl + V</b> (ou <b>Cmd + V</b> no Mac) para colar a tabela formatada, ou baixe o arquivo <b>.doc</b> abaixo.</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="copyRichTableToClipboard(buildRankingGoogleDocsHTML()); showToast('Tabela copiada novamente!');" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+              Copiar Tabela (Ctrl+V)
+            </button>
+            <button type="button" onclick="downloadRankingAsDocFile()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold border border-slate-300 cursor-pointer">
+              Baixar Arquivo (.doc)
+            </button>
+          </div>
+        `,
+        confirmText: 'Concluir',
+        hideCancel: true,
+        onConfirm: () => {}
+      });
+    }
+
+    // =========================================================================
+    // EXPORTAÇÃO COMPLETA EM PDF (3 FOLHAS A4 LANDSCAPE)
+    // =========================================================================
+    function replaceFormControlsWithStaticText(rootEl) {
+      rootEl.querySelectorAll('input').forEach(inp => {
+        const span = document.createElement('span');
+        span.textContent = inp.value || inp.placeholder || '';
+        span.className = inp.className;
+        span.style.display = 'inline-block';
+        inp.replaceWith(span);
+      });
+      rootEl.querySelectorAll('select').forEach(sel => {
+        const selectedOpt = sel.options[sel.selectedIndex];
+        const span = document.createElement('span');
+        span.textContent = selectedOpt ? selectedOpt.text : sel.value;
+        span.className = sel.className;
+        span.style.display = 'inline-block';
+        sel.replaceWith(span);
+      });
+    }
+
+    function convertVerticalHeadersToSVG(rootEl) {
+      rootEl.querySelectorAll('.qfd-vertical-header').forEach(th => {
+        const labelEl = th.querySelector('.vertical-header');
+        if (!labelEl) return;
+
+        // Busca o código do RP (badge) especificamente fora do bloco vertical-header
+        const badgeEl = Array.from(th.querySelectorAll('span')).find(
+          sp => !labelEl.contains(sp) && sp.textContent.trim().length > 0
+        );
+        const badgeText = badgeEl ? badgeEl.textContent.trim() : '';
+
+        // Extrai apenas o texto do título dentro de .vertical-header
+        const editableSpan = labelEl.querySelector('[contenteditable]');
+        const rawText = editableSpan ? editableSpan.textContent : labelEl.textContent;
+        const text = (rawText || '').replace(/\s+/g, ' ').trim();
+
+        // Limpa completamente o conteúdo do <th> antes de inserir a imagem vertical
+        th.innerHTML = '';
+
+        // Rasteriza o texto vertical diretamente em um <canvas> para garantir 100% de fidelidade no html2canvas
+        const dpr = 3;
+        const w = 36;
+        const h = badgeText ? 132 : 154;
+        const c = document.createElement('canvas');
+        c.width = w * dpr;
+        c.height = h * dpr;
+        const ctx = c.getContext('2d');
+        ctx.scale(dpr, dpr);
+        ctx.save();
+        ctx.translate(w / 2 + 4, h - 6);
+        ctx.rotate(-Math.PI / 2);
+        ctx.font = '600 10px Inter, Arial, sans-serif';
+        ctx.fillStyle = '#1e293b';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+
+        // Quebra em até 2 linhas caso o texto seja longo
+        const maxLen = h - 10;
+        if (ctx.measureText(text).width <= maxLen) {
+          ctx.fillText(text, 0, 0);
+        } else {
+          const words = text.split(/\s+/);
+          let line1 = '';
+          let line2 = '';
+          for (const word of words) {
+            const test = line1 ? `${line1} ${word}` : word;
+            if (ctx.measureText(test).width <= maxLen) {
+              line1 = test;
+            } else {
+              line2 = line2 ? `${line2} ${word}` : word;
+            }
+          }
+          ctx.fillText(line1, 0, -6);
+          if (line2) ctx.fillText(line2, 0, 6);
+        }
+        ctx.restore();
+
+        const imgUrl = c.toDataURL('image/png');
+        th.style.verticalAlign = 'bottom';
+        th.style.padding = '4px 2px';
+
+        const wrapper = document.createElement('div');
+        wrapper.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:166px;';
+
+        const img = document.createElement('img');
+        img.src = imgUrl;
+        img.style.cssText = `width:${w}px;height:${h}px;display:block;`;
+        wrapper.appendChild(img);
+
+        if (badgeText) {
+          const badge = document.createElement('span');
+          badge.textContent = badgeText;
+          badge.style.cssText = 'margin-top:3px;background:#c7d2fe;color:#1e1b4b;font-weight:700;font-size:9px;padding:1px 4px;border-radius:4px;display:inline-block;';
+          wrapper.appendChild(badge);
+        }
+
+        th.appendChild(wrapper);
+      });
+    }
+
+    function sanitizeOklchColors(clonedDoc) {
+      clonedDoc.querySelectorAll('*').forEach(el => {
+        const style = clonedDoc.defaultView.getComputedStyle(el);
+        ['color', 'backgroundColor', 'borderColor', 'borderTopColor', 'borderBottomColor', 'borderLeftColor', 'borderRightColor'].forEach(prop => {
+          const val = style[prop];
+          if (val && val.includes('oklch')) {
+            el.style[prop] = prop === 'color' ? '#0f172a' : prop === 'backgroundColor' ? '#ffffff' : '#cbd5e1';
+          }
+        });
+      });
+    }
+
+    async function downloadCompleteReportPDF() {
+      const btn = document.getElementById('btn-download-pdf');
+      const originalHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span>Gerando PDF...</span>`;
+      }
+
+      try {
+        if (!window.html2canvas || !window.jspdf) {
+          throw new Error('Bibliotecas de PDF ainda carregando. Tente novamente em instantes.');
+        }
+
+        // Garante que #view-charts esteja visível temporariamente para que os <canvas> tenham dimensões válidas
+        const viewChartsEl = document.getElementById('view-charts');
+        const wasChartsHidden = viewChartsEl && viewChartsEl.classList.contains('hidden');
+        if (wasChartsHidden) {
+          viewChartsEl.style.position = 'fixed';
+          viewChartsEl.style.left = '0';
+          viewChartsEl.style.top = '0';
+          viewChartsEl.style.width = '1122px';
+          viewChartsEl.style.opacity = '0.01';
+          viewChartsEl.style.pointerEvents = 'none';
+          viewChartsEl.style.zIndex = '-2';
+          viewChartsEl.classList.remove('hidden');
+        }
+
+        // Garante que os gráficos estejam renderizados para captura
+        renderChartsAndAnalytics();
+        await new Promise(r => setTimeout(r, 350));
+
+        const rawParetoImg = paretoChartInstance ? paretoChartInstance.toBase64Image() : '';
+        const rawBenchImg = benchmarkChartInstance ? benchmarkChartInstance.toBase64Image() : '';
+        const paretoImg = rawParetoImg && rawParetoImg !== 'data:,' ? rawParetoImg : '';
+        const benchImg = rawBenchImg && rawBenchImg !== 'data:,' ? rawBenchImg : '';
+
+        if (wasChartsHidden) {
+          viewChartsEl.classList.add('hidden');
+          viewChartsEl.style.position = '';
+          viewChartsEl.style.left = '';
+          viewChartsEl.style.top = '';
+          viewChartsEl.style.width = '';
+          viewChartsEl.style.opacity = '';
+          viewChartsEl.style.pointerEvents = '';
+          viewChartsEl.style.zIndex = '';
+        }
+
+        const sandbox = document.createElement('div');
+        sandbox.style.position = 'fixed';
+        sandbox.style.left = '0';
+        sandbox.style.top = '0';
+        sandbox.style.opacity = '0.01';
+        sandbox.style.pointerEvents = 'none';
+        sandbox.style.zIndex = '-1';
+        sandbox.style.background = '#ffffff';
+        document.body.appendChild(sandbox);
+
+        // PÁGINA 1: MATRIZ QFD
+        const page1 = document.createElement('div');
+        page1.style.padding = '16px';
+        page1.style.background = '#ffffff';
+        page1.style.width = 'max-content';
+        page1.innerHTML = `
+          <div style="margin-bottom:10px;border-bottom:2px solid #cbd5e1;padding-bottom:6px;">
+            <div style="font-size:16px;font-weight:800;color:#0f172a;">${escapeHtml(state.name || 'Projeto QFD')} — Primeira Matriz da Qualidade (Casa da Qualidade)</div>
+            <div style="font-size:11px;color:#475569;">Relatório Técnico QFD • Folha 1 de 3</div>
+          </div>
+        `;
+        const clonedTable = document.getElementById('qfd-table').cloneNode(true);
+        clonedTable.querySelectorAll('.no-print').forEach(el => el.remove());
+        replaceFormControlsWithStaticText(clonedTable);
+        convertVerticalHeadersToSVG(clonedTable);
+        page1.appendChild(clonedTable);
+        sandbox.appendChild(page1);
+
+        // PÁGINA 2: KPIs E GRÁFICOS LADO A LADO
+        const page2 = document.createElement('div');
+        page2.style.width = '1122px';
+        page2.style.padding = '24px';
+        page2.style.background = '#ffffff';
+        const kpiClone = document.getElementById('kpi-cards').cloneNode(true);
+        page2.innerHTML = `
+          <div style="margin-bottom:14px;border-bottom:2px solid #cbd5e1;padding-bottom:8px;">
+            <div style="font-size:18px;font-weight:800;color:#0f172a;">${escapeHtml(state.name || 'Projeto QFD')} — Gráficos & Análise de Decisão</div>
+            <div style="font-size:11px;color:#475569;">Indicadores Executivos, Priorização Técnica (Pareto) e Benchmarking • Folha 2 de 3</div>
+          </div>
+        `;
+        page2.appendChild(kpiClone);
+        const chartsGrid = document.createElement('div');
+        chartsGrid.style.display = 'grid';
+        chartsGrid.style.gridTemplateColumns = '1fr 1fr';
+        chartsGrid.style.gap = '20px';
+        chartsGrid.style.marginTop = '18px';
+        chartsGrid.innerHTML = `
+          <div style="border:1px solid #cbd5e1;border-radius:12px;padding:14px;">
+            <div style="font-weight:700;font-size:14px;color:#0f172a;margin-bottom:8px;">Priorização Técnica (Pareto dos RPs)</div>
+            ${paretoImg ? `<img src="${paretoImg}" style="width:100%;height:340px;object-fit:contain;" />` : ''}
+          </div>
+          <div style="border:1px solid #cbd5e1;border-radius:12px;padding:14px;">
+            <div style="font-weight:700;font-size:14px;color:#0f172a;margin-bottom:8px;">Benchmarking de Mercado & Meta</div>
+            ${benchImg ? `<img src="${benchImg}" style="width:100%;height:340px;object-fit:contain;" />` : ''}
+          </div>
+        `;
+        page2.appendChild(chartsGrid);
+        sandbox.appendChild(page2);
+
+        // PÁGINA 3: RANKING DOS REQUISITOS DO PRODUTO
+        const page3 = document.createElement('div');
+        page3.style.width = '1122px';
+        page3.style.padding = '24px';
+        page3.style.background = '#ffffff';
+        page3.innerHTML = `
+          <div style="margin-bottom:14px;border-bottom:2px solid #cbd5e1;padding-bottom:8px;">
+            <div style="font-size:18px;font-weight:800;color:#0f172a;">${escapeHtml(state.name || 'Projeto QFD')} — Ranking de Prioridade dos Requisitos do Produto</div>
+            <div style="font-size:11px;color:#475569;">Ordenação por Impacto Técnico e Participação Relativa • Folha 3 de 3</div>
+          </div>
+        `;
+        const rankingClone = document.getElementById('ranking-table').cloneNode(true);
+        page3.appendChild(rankingClone);
+        sandbox.appendChild(page3);
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+        const pageW = pdf.internal.pageSize.getWidth();
+        const pageH = pdf.internal.pageSize.getHeight();
+        const margin = 8;
+        const usableW = pageW - margin * 2;
+        const usableH = pageH - margin * 2;
+
+        const pages = [page1, page2, page3];
+        for (let i = 0; i < pages.length; i++) {
+          if (i > 0) pdf.addPage('a4', 'landscape');
+          const canvas = await window.html2canvas(pages[i], {
+            scale: 2,
+            backgroundColor: '#ffffff',
+            useCORS: true,
+            onclone: (doc) => sanitizeOklchColors(doc)
+          });
+          const imgData = canvas.toDataURL('image/png');
+          const ratio = Math.min(usableW / canvas.width, usableH / canvas.height);
+          const drawW = canvas.width * ratio;
+          const drawH = canvas.height * ratio;
+          const offsetX = margin + (usableW - drawW) / 2;
+          const offsetY = margin + (usableH - drawH) / 2;
+          pdf.addImage(imgData, 'PNG', offsetX, offsetY, drawW, drawH);
+        }
+
+        document.body.removeChild(sandbox);
+
+        const safeFileName = `${(state.name || 'Relatorio_QFD').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
+        const blobUrl = URL.createObjectURL(pdf.output('blob'));
+
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = safeFileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        openPDFReadyModal(blobUrl, safeFileName);
+      } catch (err) {
+        console.error('Erro ao gerar PDF:', err);
+        showToast('Não foi possível gerar o PDF: ' + err.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = originalHtml;
+          if (window.lucide) lucide.createIcons();
+        }
+      }
+    }
+
+    function openPDFReadyModal(blobUrl, fileName) {
+      openModal({
+        title: 'Relatório PDF Gerado com Sucesso',
+        message: `
+          <p class="mb-2">O relatório completo em 3 páginas (<b>Matriz QFD</b>, <b>Gráficos</b> e <b>Ranking Técnico</b>) foi preparado:</p>
+          <p class="text-xs font-mono bg-slate-100 px-2.5 py-1.5 rounded text-slate-700 mb-4 break-all">${escapeHtml(fileName)}</p>
+          <div class="flex flex-wrap gap-2">
+            <a href="${blobUrl}" download="${escapeHtml(fileName)}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">
+              Baixar Arquivo PDF
+            </a>
+            <a href="${blobUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold border border-slate-300">
+              Abrir em Nova Aba
+            </a>
+          </div>
+        `,
+        confirmText: 'Fechar',
+        hideCancel: true,
+        onConfirm: () => {}
+      });
+    }
+
+    // =========================================================================
+    // MODAL & TOAST HELPERS
+    // =========================================================================
+    let modalConfirmCallback = null;
+
+    function openModal({ title, message, confirmText = 'Confirmar', hideCancel = false, onConfirm }) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-message').innerHTML = message;
+      const confirmBtn = document.getElementById('modal-confirm-btn');
+      const cancelBtn = document.getElementById('modal-cancel-btn');
+      confirmBtn.textContent = confirmText;
+      cancelBtn.style.display = hideCancel ? 'none' : 'inline-flex';
+      modalConfirmCallback = onConfirm;
+
+      const modal = document.getElementById('custom-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('custom-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      modalConfirmCallback = null;
+    }
+
+    document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+      if (modalConfirmCallback) modalConfirmCallback();
+      closeModal();
+    });
+
+    function openManualModal() {
+      const modal = document.getElementById('manual-modal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeManualModal() {
+      const modal = document.getElementById('manual-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('manual-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'manual-modal') closeManualModal();
+    });
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast-notification');
+      const msgEl = document.getElementById('toast-message');
+      if (!toast || !msgEl) return;
+      msgEl.textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2800);
+    }
+
+    // =========================================================================
+    // INICIALIZAÇÃO DA APLICAÇÃO
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      syncUIControlsFromState();
+      renderQFDTable();
+    });
+  </script>
+</body>
+</html>
